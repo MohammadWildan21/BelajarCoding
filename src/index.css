@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --accent: #1e3a8a;
+    --accent-hover: #172e6e;
+    --accent-soft: #eff6ff;
+  }
+
+  .dark {
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-soft: #172554;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  /* Focus ring aksesibel untuk navigasi keyboard */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Override ukuran dan estetika CodeMirror agar teks kode selalu >= 14px */
+.cm-editor {
+  font-family: var(--font-mono) !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  height: 100%;
+}
+
+.cm-editor .cm-scroller {
+  font-family: var(--font-mono) !important;
+  overflow: auto;
+}
+
+.cm-editor.cm-focused {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Baris yang sedang dibedah pada Tahap 3 atau baris error */
+.cm-line-inspected {
+  background-color: rgba(30, 58, 138, 0.12) !important;
+}
+.dark .cm-line-inspected {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+}
+
+.cm-line-error {
+  background-color: rgba(185, 28, 28, 0.12) !important;
+}
+.dark .cm-line-error {
+  background-color: rgba(248, 113, 113, 0.18) !important;
+}
+
+.cm-line-block-hover:hover {
+  background-color: rgba(30, 58, 138, 0.06);
+  cursor: pointer;
+}
+.dark .cm-line-block-hover:hover {
+  background-color: rgba(59, 130, 246, 0.1);
+}

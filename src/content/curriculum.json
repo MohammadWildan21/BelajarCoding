@@ -1,0 +1,151 @@
+{
+  "version": "1.0.0",
+  "timeSplit": {
+    "theoryPercent": 20,
+    "examplePercent": 30,
+    "practicePercent": 50,
+    "totalMinutes": 30
+  },
+  "tracks": [
+    {
+      "id": "pyspark",
+      "title": "PySpark",
+      "description": "Pemrosesan data tabular dan terdistribusi dengan DataFrame API, RDD, SQL, dan optimasi.",
+      "datasetNote": "Data transaksi inline di setiap pelajaran agar mudah dijalankan lokal."
+    },
+    {
+      "id": "cnn",
+      "title": "CNN (PyTorch)",
+      "description": "Klasifikasi gambar dari tensor dasar hingga evaluasi dan perbandingan model.",
+      "datasetNote": "Dataset utama: simple dinosurus dataset (Kaggle, 5 kelas) di folder data/. Tersedia dataset sintetis kecil untuk tes otomatis."
+    }
+  ],
+  "lessons": [
+    {
+      "id": "pyspark-01",
+      "track": "pyspark",
+      "order": 1,
+      "title": "SparkSession, DataFrame, schema",
+      "subtitle": "Membuka sesi lokal dan memeriksa tipe kolom.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-02",
+      "track": "pyspark",
+      "order": 2,
+      "title": "select, filter, withColumn, groupBy",
+      "subtitle": "Menghitung kolom turunan, menyaring baris, dan meringkas per kategori.",
+      "available": true,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-03",
+      "track": "pyspark",
+      "order": 3,
+      "title": "RDD: map, filter, reduceByKey",
+      "subtitle": "Operasi level rendah dan beda transformation vs action.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-04",
+      "track": "pyspark",
+      "order": 4,
+      "title": "Cleaning: null dan casting tipe",
+      "subtitle": "Mengatasi nilai kosong dan menyeragamkan tipe data.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-05",
+      "track": "pyspark",
+      "order": 5,
+      "title": "Join, agregasi, lazy evaluation",
+      "subtitle": "Menggabungkan tabel transaksi dan master pelanggan.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-06",
+      "track": "pyspark",
+      "order": 6,
+      "title": "Spark SQL vs DataFrame API",
+      "subtitle": "Membandingkan sintaks deklaratif SQL dan Catalyst optimizer.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-07",
+      "track": "pyspark",
+      "order": 7,
+      "title": "Window function: ranking",
+      "subtitle": "row_number, rank, dan dense_rank untuk data seri.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "pyspark-08",
+      "track": "pyspark",
+      "order": 8,
+      "title": "Cache, partisi, dan explain()",
+      "subtitle": "Membaca physical plan dan kapan cache bermanfaat.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "cnn-01",
+      "track": "cnn",
+      "order": 1,
+      "title": "Gambar sebagai tensor",
+      "subtitle": "Baca, resize 100x100, normalisasi, urutan channel CHW.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "cnn-02",
+      "track": "cnn",
+      "order": 2,
+      "title": "Dataset dan DataLoader",
+      "subtitle": "Pemisahan train/test 80/20 berstrata tanpa kebocoran data.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "cnn-03",
+      "track": "cnn",
+      "order": 3,
+      "title": "Conv2d, ReLU, MaxPool, ukuran output",
+      "subtitle": "Hitungan dimensi spasial: 100 > 96 > 32 > 28 > 9.",
+      "available": true,
+      "durationMinutes": 30
+    },
+    {
+      "id": "cnn-04",
+      "track": "cnn",
+      "order": 4,
+      "title": "Arsitektur SimpleCNN",
+      "subtitle": "Conv 3>20 (5x5), pool 3, conv 20>50 (5x5), pool 3, linear 50*9*9 > 5.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "cnn-05",
+      "track": "cnn",
+      "order": 5,
+      "title": "Training loop & CrossEntropyLoss",
+      "subtitle": "Forward, loss tanpa LogSoftmax di model, Adam, simpan bobot.",
+      "available": false,
+      "durationMinutes": 30
+    },
+    {
+      "id": "cnn-06",
+      "track": "cnn",
+      "order": 6,
+      "title": "Evaluasi dan perbandingan model",
+      "subtitle": "Confusion matrix, accuracy, precision, recall, dan F1.",
+      "available": false,
+      "durationMinutes": 30
+    }
+  ]
+}

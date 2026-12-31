@@ -1,0 +1,354 @@
+{
+  "id": "pyspark-02",
+  "track": "pyspark",
+  "order": 2,
+  "title": "select, filter, withColumn, groupBy",
+  "sourceReference": "Notebook IPSD Minggu 12 dan PRD Halaman 4–6",
+  "durationMinutes": {
+    "total": 30,
+    "theory": 6,
+    "predict": 2,
+    "investigate": 7,
+    "algorithm": 4,
+    "fillCode": 5,
+    "modifyMake": 6
+  },
+  "stages": {
+    "theory": {
+      "summary": "DataFrame PySpark adalah tabel yang dapat diproses paralel oleh Spark. Empat operasi inti membentuk alur analisis harian: withColumn menambah atau menghitung kolom baru, select mempertahankan kolom yang dibutuhkan, filter menyaring baris berdasarkan syarat, lalu groupBy dan agg merangkum nilai per kelompok. Semua operasi ini bersifat transformation: Spark hanya menyusun rencana kerja, belum menghitung data. Perhitungan baru berjalan saat action seperti show(), count(), atau collect() dipanggil. Urutan operasi memengaruhi kejelasan dan biaya komputasi. Kolom turunan dibuat sebelum dipakai pada filter atau agregasi. Di PySpark, kondisi ganda pada filter memakai operator & atau | dengan tanda kurung pada setiap syarat, bukan kata kunci Python and atau or.",
+      "wordCount": 109,
+      "diagramTitle": "Alur Transformasi ke Action pada DataFrame PySpark",
+      "diagramType": "pyspark-pipeline",
+      "diagramNodes": [
+        { "id": "df", "label": "DataFrame", "detail": "5 baris awal" },
+        { "id": "with", "label": "withColumn", "detail": "qty * harga" },
+        { "id": "filt", "label": "filter", "detail": "Syarat baris" },
+        { "id": "grp", "label": "groupBy + agg", "detail": "Ringkas per kategori" },
+        { "id": "act", "label": "show()", "detail": "Action memicu proses" }
+      ],
+      "calloutNote": "Pada catatan asli Notebook M12 tertulis kategori A tidak lolos filter qty >= 2 dan harga >= 15000. Hasil eksekusi nyata menunjukkan baris id=1 (A, 2, 15000) lolos dengan nilai_total = 30000.",
+      "check": {
+        "question": "Operasi mana yang langsung memicu Spark menjalankan seluruh rencana transformasi dan menampilkan hasil?",
+        "options": [
+          { "id": "a", "label": "withColumn('nilai_total', F.col('qty') * F.col('harga'))" },
+          { "id": "b", "label": "filter((F.col('qty') >= 2) & (F.col('harga') >= 15000))" },
+          { "id": "c", "label": "groupBy('kategori').agg(F.sum('nilai_total'))" },
+          { "id": "d", "label": "result.show()" }
+        ],
+        "correctOptionId": "d",
+        "explanation": "Benar: show() adalah action sehingga Spark baru mengeksekusi rencana yang disusun oleh withColumn, filter, groupBy, dan agg (lazy evaluation)."
+      }
+    },
+    "predict": {
+      "prompt": "Baca contoh kode lengkap berikut tanpa menjalankannya dulu. Tebak urutan kategori dan nilai total yang dicetak oleh result.show().",
+      "code": "from pyspark.sql import SparkSession, functions as F\n\nspark = SparkSession.builder.master('local[*]').appName('latihan').getOrCreate()\nrows = [\n    (1, 'A', 2, 15000),\n    (2, 'B', 1, 25000),\n    (3, 'A', 4, 12000),\n    (4, 'C', 3, 18000),\n    (5, 'B', 2, 22000),\n]\ndf = spark.createDataFrame(rows, ['id', 'kategori', 'qty', 'harga'])\n\nresult = (\n    df.withColumn('nilai_total', F.col('qty') * F.col('harga'))\n    .groupBy('kategori')\n    .agg(F.sum('nilai_total').alias('total'))\n    .orderBy(F.desc('total'))\n)\nresult.show()",
+      "options": [
+        {
+          "id": "opt-a",
+          "label": "A = 78000, B = 69000, C = 54000",
+          "preview": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       A|78000|\n|       B|69000|\n|       C|54000|\n+--------+-----+"
+        },
+        {
+          "id": "opt-b",
+          "label": "C = 54000, B = 44000, A = 30000",
+          "preview": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       C|54000|\n|       B|44000|\n|       A|30000|\n+--------+-----+"
+        },
+        {
+          "id": "opt-c",
+          "label": "A = 27000, B = 47000, C = 18000",
+          "preview": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       B|47000|\n|       A|27000|\n|       C|18000|\n+--------+-----+"
+        },
+        {
+          "id": "opt-d",
+          "label": "C = 54000, B = 69000, A = 78000 (urut naik)",
+          "preview": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       C|54000|\n|       B|69000|\n|       A|78000|\n+--------+-----+"
+        }
+      ],
+      "correctOptionId": "opt-a",
+      "actualOutput": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       A|78000|\n|       B|69000|\n|       C|54000|\n+--------+-----+",
+      "explanation": "Tidak ada filter pada kode ini, sehingga seluruh 5 baris dijumlahkan: A = (2x15000)+(4x12000) = 78000, B = (1x25000)+(2x22000) = 69000, C = 3x18000 = 54000. orderBy(F.desc('total')) mengurutkan dari nilai terbesar."
+    },
+    "investigate": {
+      "prompt": "Klik setiap blok kode di bawah (atau baris di editor kanan) untuk membedah empat hal: apa yang dilakukan, mengapa dibutuhkan algoritma, fungsi library/sintaks, serta tabel sebelum dan sesudahnya. Buka semua 7 blok untuk melanjutkan.",
+      "code": "from pyspark.sql import SparkSession, functions as F\n\nspark = SparkSession.builder.master('local[*]').appName('latihan').getOrCreate()\nrows = [\n    (1, 'A', 2, 15000),\n    (2, 'B', 1, 25000),\n    (3, 'A', 4, 12000),\n    (4, 'C', 3, 18000),\n    (5, 'B', 2, 22000),\n]\ndf = spark.createDataFrame(rows, ['id', 'kategori', 'qty', 'harga'])\n\nresult = (\n    df.withColumn('nilai_total', F.col('qty') * F.col('harga'))\n    .groupBy('kategori')\n    .agg(F.sum('nilai_total').alias('total'))\n    .orderBy(F.desc('total'))\n)\nresult.show()",
+      "runOutput": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       A|78000|\n|       B|69000|\n|       C|54000|\n+--------+-----+",
+      "blocks": [
+        {
+          "id": "b1",
+          "label": "Impor SparkSession & functions",
+          "startLine": 1,
+          "endLine": 1,
+          "whatItDoes": "Memuat kelas SparkSession untuk membuka sesi Spark dan modul functions dengan alias F.",
+          "whyNeeded": "Seluruh operasi kolom seperti col, sum, dan desc tersedia melalui modul functions agar tidak mengetik nama panjang berulang kali.",
+          "librarySyntax": "from pyspark.sql import SparkSession, functions as F — alias F adalah konvensi standar PySpark agar tidak bentrok dengan sum() bawaan Python.",
+          "dataAfter": {
+            "kind": "table",
+            "title": "Status lingkungan",
+            "columns": ["Komponen", "Status"],
+            "rows": [["SparkSession", "Siap dibuat"], ["Alias F", "pyspark.sql.functions"]]
+          }
+        },
+        {
+          "id": "b2",
+          "label": "Buat SparkSession lokal",
+          "startLine": 3,
+          "endLine": 3,
+          "whatItDoes": "Membuka atau mengambil kembali sesi Spark lokal yang menggunakan seluruh core CPU.",
+          "whyNeeded": "DataFrame tidak bisa dibuat tanpa objek SparkSession sebagai pintu masuk ke mesin Catalyst dan eksekutor.",
+          "librarySyntax": "SparkSession.builder.master('local[*]').appName('latihan').getOrCreate() — tanda * memakai semua core lokal yang tersedia.",
+          "dataAfter": {
+            "kind": "table",
+            "title": "Konfigurasi sesi",
+            "columns": ["Parameter", "Nilai"],
+            "rows": [["master", "local[*]"], ["appName", "latihan"]]
+          }
+        },
+        {
+          "id": "b3",
+          "label": "Siapkan data mentah & buat DataFrame",
+          "startLine": 4,
+          "endLine": 11,
+          "whatItDoes": "Menyusun list berisi 5 tuple transaksi lalu mengubahnya menjadi DataFrame bernama df dengan 4 kolom.",
+          "whyNeeded": "Mengubah koleksi Python biasa menjadi struktur tabel terkelola Spark dengan skema kolom yang konsisten.",
+          "librarySyntax": "spark.createDataFrame(rows, ['id', 'kategori', 'qty', 'harga']) — argumen kedua memberi nama kolom sesuai urutan tuple.",
+          "dataAfter": {
+            "kind": "table",
+            "title": "DataFrame df (5 baris, 4 kolom)",
+            "columns": ["id", "kategori", "qty", "harga"],
+            "rows": [
+              [1, "A", 2, 15000],
+              [2, "B", 1, 25000],
+              [3, "A", 4, 12000],
+              [4, "C", 3, 18000],
+              [5, "B", 2, 22000]
+            ]
+          }
+        },
+        {
+          "id": "b4",
+          "label": "withColumn('nilai_total', ...)",
+          "startLine": 14,
+          "endLine": 14,
+          "whatItDoes": "Menambahkan kolom baru nilai_total dari hasil perkalian qty dan harga untuk setiap baris.",
+          "whyNeeded": "Total pendapatan per kategori membutuhkan nilai tiap transaksi dulu, bukan jumlah harga satuan semata.",
+          "librarySyntax": "df.withColumn('nilai_total', F.col('qty') * F.col('harga')) — bersifat immutable dan mengembalikan rencana DataFrame baru (transformation).",
+          "dataBefore": {
+            "kind": "table",
+            "title": "Sebelum: 4 kolom",
+            "columns": ["id", "kategori", "qty", "harga"],
+            "rows": [
+              [1, "A", 2, 15000],
+              [2, "B", 1, 25000],
+              [3, "A", 4, 12000],
+              [4, "C", 3, 18000],
+              [5, "B", 2, 22000]
+            ]
+          },
+          "dataAfter": {
+            "kind": "table",
+            "title": "Sesudah: 5 kolom (+ nilai_total)",
+            "columns": ["id", "kategori", "qty", "harga", "nilai_total"],
+            "rows": [
+              [1, "A", 2, 15000, 30000],
+              [2, "B", 1, 25000, 25000],
+              [3, "A", 4, 12000, 48000],
+              [4, "C", 3, 18000, 54000],
+              [5, "B", 2, 22000, 44000]
+            ],
+            "note": "Nilai belum dihitung sampai action dipanggil (pratinjau logis)."
+          }
+        },
+        {
+          "id": "b5",
+          "label": "groupBy('kategori')",
+          "startLine": 15,
+          "endLine": 15,
+          "whatItDoes": "Mengelompokkan baris berdasarkan kesamaan nilai kolom kategori.",
+          "whyNeeded": "Agregasi harus tahu kunci pengelompokan agar baris A, B, dan C tidak tercampur menjadi satu angka total.",
+          "librarySyntax": ".groupBy('kategori') menghasilkan objek GroupedData yang wajib diikuti agregasi seperti agg() atau sum().",
+          "dataBefore": {
+            "kind": "table",
+            "title": "5 baris terpisah",
+            "columns": ["id", "kategori", "nilai_total"],
+            "rows": [[1, "A", 30000], [2, "B", 25000], [3, "A", 48000], [4, "C", 54000], [5, "B", 44000]]
+          },
+          "dataAfter": {
+            "kind": "table",
+            "title": "3 kelompok kategori",
+            "columns": ["kategori", "anggota nilai_total"],
+            "rows": [["A", "30000, 48000"], ["B", "25000, 44000"], ["C", "54000"]]
+          }
+        },
+        {
+          "id": "b6",
+          "label": "agg(F.sum('nilai_total').alias('total'))",
+          "startLine": 16,
+          "endLine": 16,
+          "whatItDoes": "Menjumlahkan kolom nilai_total di dalam masing-masing kelompok dan memberi nama kolom hasil total.",
+          "whyNeeded": "Tanpa alias, nama kolom menjadi sum(nilai_total) yang kurang rapi dipakai untuk orderBy atau analisis lanjut.",
+          "librarySyntax": ".agg(F.sum('nilai_total').alias('total')) — menerima satu atau beberapa ekspresi agregasi sekaligus.",
+          "dataBefore": {
+            "kind": "table",
+            "title": "Sebelum diringkas",
+            "columns": ["kategori", "anggota nilai_total"],
+            "rows": [["A", "30000, 48000"], ["B", "25000, 44000"], ["C", "54000"]]
+          },
+          "dataAfter": {
+            "kind": "table",
+            "title": "Sesudah diringkas (urutan belum dijamin)",
+            "columns": ["kategori", "total"],
+            "rows": [["B", 69000], ["C", 54000], ["A", 78000]]
+          }
+        },
+        {
+          "id": "b7",
+          "label": "orderBy(F.desc('total')) & result.show()",
+          "startLine": 17,
+          "endLine": 19,
+          "whatItDoes": "Mengurutkan kategori dari total terbesar ke terkecil, lalu memicu eksekusi dan mencetak tabel ke output.",
+          "whyNeeded": "Dalam sistem terdistribusi, urutan hasil groupBy tidak dijamin. show() menjadi action yang mengeksekusi seluruh pipeline.",
+          "librarySyntax": ".orderBy(F.desc('total')) adalah transformation; result.show() adalah action yang mengembalikan tabel ke layar.",
+          "dataBefore": {
+            "kind": "table",
+            "title": "Sebelum diurutkan",
+            "columns": ["kategori", "total"],
+            "rows": [["B", 69000], ["C", 54000], ["A", 78000]]
+          },
+          "dataAfter": {
+            "kind": "table",
+            "title": "Output akhir (urut menurun)",
+            "columns": ["kategori", "total"],
+            "rows": [["A", 78000], ["B", 69000], ["C", 54000]]
+          }
+        }
+      ],
+      "resultTable": {
+        "kind": "table",
+        "title": "Tabel hasil eksekusi",
+        "columns": ["kategori", "total"],
+        "rows": [["A", 78000], ["B", 69000], ["C", 54000]]
+      }
+    },
+    "algorithm": {
+      "problemSummary": "Hitung total nilai penjualan per kategori hanya untuk transaksi dengan qty minimal 2 dan harga minimal 15000, lalu urutkan dari total terbesar.",
+      "stepOrderPrompt": "Bagian A — Susun urutan langkah konsep sebelum menulis kode:",
+      "steps": [
+        { "id": "s4", "text": "Kelompokkan baris yang lolos berdasarkan kolom kategori." },
+        { "id": "s2", "text": "Saring baris dengan syarat qty >= 2 dan harga >= 15000." },
+        { "id": "s5", "text": "Jumlahkan nilai_total di tiap kelompok, urutkan menurun, lalu tampilkan." },
+        { "id": "s1", "text": "Buat kolom baru nilai_total dari hasil kali qty dan harga." },
+        { "id": "s3", "text": "Pilih kolom yang relevan menggunakan select (opsional sebelum agregasi)." }
+      ],
+      "correctStepOrder": ["s1", "s2", "s3", "s4", "s5"],
+      "stepOrderExplanation": "Kolom nilai_total wajib dibuat lebih dulu agar bisa dipilih dan dijumlahkan. Setelah filter mengurangi jumlah baris, groupBy, sum, orderBy, dan show berjalan di atas data yang lebih kecil.",
+      "codeOrderPrompt": "Bagian B — Parsons problem: susun potongan kode PySpark agar membentuk rantai transformasi yang valid:",
+      "codeSnippets": [
+        { "id": "c4", "text": "Agregasi total", "code": "    .agg(F.sum('nilai_total').alias('total'))" },
+        { "id": "c2", "text": "Saring dua kondisi", "code": "    .filter((F.col('qty') >= 2) & (F.col('harga') >= 15000))" },
+        { "id": "c5", "text": "Urutkan & tampilkan", "code": "    .orderBy(F.desc('total')))\nhasil.show()" },
+        { "id": "c1", "text": "Hitung nilai_total", "code": "hasil = (df.withColumn('nilai_total', F.col('qty') * F.col('harga'))" },
+        { "id": "c3", "text": "Kelompokkan kategori", "code": "    .groupBy('kategori')" }
+      ],
+      "correctCodeOrder": ["c1", "c2", "c3", "c4", "c5"],
+      "codeOrderExplanation": "Dalam rantai method DataFrame, withColumn mengembalikan DataFrame baru, filter menyaringnya, groupBy membentuk GroupedData, agg meringkas kembali menjadi DataFrame, orderBy mengurutkan, dan show() mengeksekusinya."
+    },
+    "fillCode": {
+      "id": "pyspark-02-fill",
+      "title": "Lengkapi pipeline filter dan agregasi",
+      "level": "lengkapi",
+      "prompt": "Isi bagian kosong (____) agar kode menghitung nilai_total, menyaring baris dengan qty >= 2 dan harga >= 15000, lalu menjumlahkan per kategori urut terbesar.",
+      "inputSpec": "DataFrame df dengan 5 baris transaksi: (1, 'A', 2, 15000), (2, 'B', 1, 25000), (3, 'A', 4, 12000), (4, 'C', 3, 18000), (5, 'B', 2, 22000).",
+      "processSteps": [
+        "Tambahkan kolom nilai_total dari perkalian kolom qty dan harga.",
+        "Saring baris agar hanya menyisakan qty >= 2 dan harga >= 15000.",
+        "Kelompokkan berdasarkan kategori dan hitung jumlah nilai_total dengan alias total.",
+        "Urutkan menurun berdasarkan total lalu panggil show()."
+      ],
+      "expectedOutputSpec": "Tabel 3 baris dengan kolom kategori dan total: C = 54000, B = 44000, A = 30000.",
+      "correctionNote": "Periksa baris id=1 (A, qty=2, harga=15000): kedua syarat terpenuhi dengan tanda >= sehingga kategori A ikut lolos dengan total 30000.",
+      "starterCode": "from pyspark.sql import functions as F\n\nhasil = (\n    df.withColumn('nilai_total', F.col('qty') * F.col('____'))\n    .filter((F.col('qty') >= ____) & (F.col('harga') >= ____))\n    .groupBy('____')\n    .agg(F.____('nilai_total').alias('total'))\n    .orderBy(F.desc('total'))\n)\nhasil.____()",
+      "solutionCode": "from pyspark.sql import functions as F\n\nhasil = (\n    df.withColumn('nilai_total', F.col('qty') * F.col('harga'))\n    .filter((F.col('qty') >= 2) & (F.col('harga') >= 15000))\n    .groupBy('kategori')\n    .agg(F.sum('nilai_total').alias('total'))\n    .orderBy(F.desc('total'))\n)\nhasil.show()",
+      "hints": [
+        "Arah berpikir: pastikan setiap syarat memakai tanda >= agar batas 2 dan 15000 ikut masuk, bukan hanya yang lebih besar dari batas.",
+        "Fungsi yang dibutuhkan: F.col('harga'), F.sum('nilai_total'), dan action .show() untuk menampilkan tabel.",
+        "Potongan sintaks: .filter((F.col('qty') >= 2) & (F.col('harga') >= 15000)).groupBy('kategori').agg(F.sum('nilai_total').alias('total'))"
+      ],
+      "previewKey": "pyspark-02-fill",
+      "sampleOutput": "+--------+-----+\n|kategori|total|\n+--------+-----+\n|       C|54000|\n|       B|44000|\n|       A|30000|\n+--------+-----+",
+      "tests": [
+        {
+          "id": "t1",
+          "title": "Jumlah baris hasil = 3 kategori",
+          "description": "Kategori A, B, dan C semuanya memiliki transaksi yang lolos filter.",
+          "type": "row_count",
+          "expected": 3
+        },
+        {
+          "id": "t2",
+          "title": "Kolom hasil adalah kategori dan total",
+          "description": "Pastikan alias('total') digunakan pada agregasi.",
+          "type": "columns_exist",
+          "expected": ["kategori", "total"]
+        },
+        {
+          "id": "t3",
+          "title": "Nilai dan urutan menurun sesuai: C=54000, B=44000, A=30000",
+          "description": "Memeriksa isi hasil eksekusi DataFrame, termasuk baris batas kategori A.",
+          "type": "table_exact",
+          "expected": [["C", 54000], ["B", 44000], ["A", 30000]]
+        }
+      ]
+    },
+    "modifyMake": {
+      "id": "pyspark-02-make",
+      "title": "Tulis dari nol: ringkasan transaksi bernilai besar",
+      "level": "ubah_buat",
+      "prompt": "Gunakan dataset baru df_toko di bawah. Tulis pipeline dari nol untuk menyaring transaksi bernilai total minimal 40000, lalu tampilkan total_nilai, total_qty, dan jumlah_trx per kategori, urut dari total_nilai terbesar.",
+      "inputSpec": "DataFrame df_toko dengan 6 baris: (1, 'Minuman', 5, 8000), (2, 'Makanan', 2, 25000), (3, 'Minuman', 1, 12000), (4, 'Alat', 3, 20000), (5, 'Makanan', 4, 15000), (6, 'Alat', 1, 35000).",
+      "processSteps": [
+        "Tambahkan kolom nilai_total = qty * harga.",
+        "Saring baris dengan nilai_total >= 40000.",
+        "Kelompokkan berdasarkan kategori.",
+        "Hitung tiga metrik: sum(nilai_total) sebagai total_nilai, sum(qty) sebagai total_qty, dan count('id') sebagai jumlah_trx.",
+        "Urutkan menurun berdasarkan total_nilai dan panggil show()."
+      ],
+      "expectedOutputSpec": "Tabel 3 baris: Makanan (110000, 6, 2), Alat (60000, 3, 1), Minuman (40000, 5, 1).",
+      "starterCode": "from pyspark.sql import functions as F\n\nrows = [\n    (1, 'Minuman', 5, 8000),\n    (2, 'Makanan', 2, 25000),\n    (3, 'Minuman', 1, 12000),\n    (4, 'Alat', 3, 20000),\n    (5, 'Makanan', 4, 15000),\n    (6, 'Alat', 1, 35000),\n]\ndf_toko = spark.createDataFrame(rows, ['id', 'kategori', 'qty', 'harga'])\n\n# Tulis pipeline Anda di bawah dan simpan hasil ke variabel `hasil`\nhasil = None\n",
+      "solutionCode": "from pyspark.sql import functions as F\n\nrows = [\n    (1, 'Minuman', 5, 8000),\n    (2, 'Makanan', 2, 25000),\n    (3, 'Minuman', 1, 12000),\n    (4, 'Alat', 3, 20000),\n    (5, 'Makanan', 4, 15000),\n    (6, 'Alat', 1, 35000),\n]\ndf_toko = spark.createDataFrame(rows, ['id', 'kategori', 'qty', 'harga'])\n\nhasil = (\n    df_toko.withColumn('nilai_total', F.col('qty') * F.col('harga'))\n    .filter(F.col('nilai_total') >= 40000)\n    .groupBy('kategori')\n    .agg(\n        F.sum('nilai_total').alias('total_nilai'),\n        F.sum('qty').alias('total_qty'),\n        F.count('id').alias('jumlah_trx'),\n    )\n    .orderBy(F.desc('total_nilai'))\n)\nhasil.show()",
+      "hints": [
+        "Arah berpikir: baris id=3 (12000) dan id=6 (35000) harus tersaring keluar sebelum agregasi agar total_qty dan jumlah_trx tidak kelebihan.",
+        "Fungsi yang dibutuhkan: F.sum() untuk total_nilai dan total_qty, serta F.count('id') untuk jumlah_trx di dalam satu panggilan .agg(...).",
+        "Potongan sintaks: .agg(F.sum('nilai_total').alias('total_nilai'), F.sum('qty').alias('total_qty'), F.count('id').alias('jumlah_trx'))"
+      ],
+      "previewKey": "pyspark-02-make",
+      "sampleOutput": "+--------+-----------+---------+----------+\n|kategori|total_nilai|total_qty|jumlah_trx|\n+--------+-----------+---------+----------+\n| Makanan|     110000|        6|         2|\n|    Alat|      60000|        3|         1|\n| Minuman|      40000|        5|         1|\n+--------+-----------+---------+----------+",
+      "tests": [
+        {
+          "id": "t1",
+          "title": "Kolom ringkasan lengkap (4 kolom)",
+          "description": "Kolom harus mencakup kategori, total_nilai, total_qty, dan jumlah_trx.",
+          "type": "columns_exist",
+          "expected": ["kategori", "total_nilai", "total_qty", "jumlah_trx"]
+        },
+        {
+          "id": "t2",
+          "title": "Filter tepat membuang transaksi < 40000",
+          "description": "Total jumlah_trx dari seluruh kategori adalah 4 baris, bukan 6.",
+          "type": "row_count",
+          "expected": 3
+        },
+        {
+          "id": "t3",
+          "title": "Nilai & urutan sesuai: Makanan 110000, Alat 60000, Minuman 40000",
+          "description": "Memeriksa angka total_nilai, total_qty, dan jumlah_trx tiap kategori.",
+          "type": "table_exact",
+          "expected": [
+            ["Makanan", 110000, 6, 2],
+            ["Alat", 60000, 3, 1],
+            ["Minuman", 40000, 5, 1]
+          ]
+        }
+      ]
+    }
+  }
+}

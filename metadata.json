@@ -1,0 +1,6 @@
+{
+  "name": "Lab Data IPSD — CNN & PySpark",
+  "description": "Platform belajar coding berbahasa Indonesia untuk CNN (PyTorch) dan PySpark dengan metode PRIMM, porsi 20% teori, 30% contoh kode, dan 50% latihan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
